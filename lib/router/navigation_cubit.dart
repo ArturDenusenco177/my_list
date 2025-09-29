@@ -48,35 +48,11 @@ class NavigationCubit extends HydratedCubit<int> {
   /// Оновлює навігацію за назвою екрану
   void updateByScreenName(String screenName) {
     final index = _pathToIndex[screenName];
-    if (index != null) {
-      updateIndex(index); // Використовуємо синхронізований метод
-    }
-  }
-
-  /// Повертає поточний таб як enum з безпечним доступом
-  NavigationTab get currentTab {
-    return NavigationTab.values[state.clamp(0, NavigationTab.values.length - 1)];
-  }
-
-  /// Повертає попередній таб як enum з безпечним доступом
-  NavigationTab get previousTab {
-    return NavigationTab.values[_previousIndex.clamp(0, NavigationTab.values.length - 1)];
+    if (index != null) updateIndex(index);
   }
 
   /// Перевіряє чи є заданий індекс валідним для навігації
-  bool isValidIndex(int index) {
-    return index >= 0 && index < NavigationTab.values.length;
-  }
-
-  /// Повертає індекс за enum значенням
-  int getIndexByTab(NavigationTab tab) {
-    return tab.index;
-  }
-
-  /// Перевіряє чи можна навігувати до заданого екрану
-  bool canNavigateToScreen(String screenName) {
-    return _pathToIndex.containsKey(screenName);
-  }
+  bool isValidIndex(int index) => index >= 0 && index < NavigationTab.values.length;
 
   /// Створює анімацію переходу "як у книжці"
   Widget buildBookPageTransition(
@@ -111,37 +87,23 @@ class NavigationCubit extends HydratedCubit<int> {
   }
 
   /// Повертає індекс за назвою екрану з валідацією
-  int _getIndexByScreenName(String screenName) {
-    return _pathToIndex[screenName] ?? _defaultTabIndex;
-  }
+  int _getIndexByScreenName(String screenName) => _pathToIndex[screenName] ?? _defaultTabIndex;
 
   /// Визначає напрямок анімації на основі порівняння індексів
   Offset _getSlideDirection(int fromIndex, int toIndex) {
-    // Debug: показуємо напрямок переходу
-    if (toIndex > fromIndex) {
-      // Рух вправо: Community->Events, Events->List, List->Search, Search->Profile
-      return _slideFromRight; // Новий екран в'їжджає з права
-    } else if (toIndex < fromIndex) {
-      // Рух вліво: Profile->Search, Search->List, List->Events, Events->Community  
-      return _slideFromLeft; // Новий екран в'їжджає з ліва
-    } else {
-      // Той же екран або невідомий перехід
-      return _slideFromRight; // За замовчуванням
-    }
+    return toIndex > fromIndex ? _slideFromRight : _slideFromLeft;
   }
 
   @override
   int? fromJson(Map<String, dynamic> json) {
     final index = json['selectedIndex'] as int?;
     final validIndex = (index != null && isValidIndex(index)) ? index : _defaultTabIndex;
-    _previousIndex = validIndex; // Ініціалізуємо попередній індекс
+    _previousIndex = validIndex;
     return validIndex;
   }
 
   @override
-  Map<String, dynamic>? toJson(int state) {
-    return {'selectedIndex': state};
-  }
+  Map<String, dynamic>? toJson(int state) => {'selectedIndex': state};
 }
 
 /// Створює стандартну сторінку з анімацією переходу
