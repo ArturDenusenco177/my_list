@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:my_list/router/page_names.dart';
 
 class ListScreen extends StatelessWidget {
   const ListScreen({super.key});
@@ -8,28 +10,18 @@ class ListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My List'),
-        backgroundColor: Colors.green,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.push('${ScreenNames.list}/${ScreenNames.listSettings}'),
+            tooltip: 'Налаштування списку',
+          ),
+        ],
       ),
       body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.list,
-              size: 80,
-              color: Colors.green,
-            ),
-            SizedBox(height: 20),
-            Text(
-              'My List Screen',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 10),
-            Text(
-              'Manage your personal lists',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          ],
+        child: Text(
+          'This is the List Screen',
+          style: TextStyle(fontSize: 24),
         ),
       ),
     );

@@ -13,23 +13,29 @@ enum NavigationTab {
   profile;
 }
 
-/// Cubit для управління навігацією між екранами з підтримкою збереження стану
+/// Extension для NavigationTab для отримання screenName
+extension NavigationTabExtension on NavigationTab {
+  String get screenName {
+    switch (this) {
+      case NavigationTab.community: return ScreenNames.community;
+      case NavigationTab.events: return ScreenNames.events;
+      case NavigationTab.list: return ScreenNames.list;
+      case NavigationTab.search: return ScreenNames.search;
+      case NavigationTab.profile: return ScreenNames.profile;
+    }
+  }
+}
+
+/// Cubit для управління навігацією з анімаціями та збереженням стану
 class NavigationCubit extends HydratedCubit<int> {
-  /// Початковий екран - List (індекс 2)
   static const int _defaultTabIndex = 2; // NavigationTab.list.index
-  
-  /// Зберігаємо попередній індекс для анімації
   int _previousIndex = _defaultTabIndex;
 
   NavigationCubit() : super(_defaultTabIndex);
 
-  /// Мапа відповідності шляхів до індексів табів
-  static const Map<String, int> _pathToIndex = {
-    ScreenNames.community: 0, // NavigationTab.community.index
-    ScreenNames.events: 1, // NavigationTab.events.index
-    ScreenNames.list: 2, // NavigationTab.list.index
-    ScreenNames.search: 3, // NavigationTab.search.index
-    ScreenNames.profile: 4, // NavigationTab.profile.index
+  /// Генерує мапу шляхів до табів автоматично
+  static final Map<String, NavigationTab> _pathToTab = {
+    for (final tab in NavigationTab.values) tab.screenName: tab
   };
 
   /// Константи для анімацій переходів
@@ -47,12 +53,15 @@ class NavigationCubit extends HydratedCubit<int> {
 
   /// Оновлює навігацію за назвою екрану
   void updateByScreenName(String screenName) {
-    final index = _pathToIndex[screenName];
-    if (index != null) updateIndex(index);
+    final tab = _pathToTab[screenName];
+    if (tab != null) updateIndex(tab.index);
   }
 
   /// Перевіряє чи є заданий індекс валідним для навігації
   bool isValidIndex(int index) => index >= 0 && index < NavigationTab.values.length;
+
+  /// Повертає поточний таб
+  NavigationTab get currentTab => NavigationTab.values[state];
 
   /// Створює анімацію переходу "як у книжці"
   Widget buildBookPageTransition(
@@ -63,31 +72,29 @@ class NavigationCubit extends HydratedCubit<int> {
     String currentScreenName,
   ) {
     final newIndex = _getIndexByScreenName(currentScreenName);
-    final currentIndex = _previousIndex;
-
-    // Оновлюємо _previousIndex ПЕРЕД створенням анімації
-    _previousIndex = newIndex;
-
-    // Також оновлюємо стан cubit
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (state != newIndex) {
-        emit(newIndex);
-      }
-    });
-
+    final slideDirection = _getSlideDirection(_previousIndex, newIndex);
+    
+    _updateIndices(newIndex);
+    
     return SlideTransition(
       position: animation.drive(
-        Tween(
-          begin: _getSlideDirection(currentIndex, newIndex),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: _animationCurve)),
+        Tween(begin: slideDirection, end: Offset.zero)
+            .chain(CurveTween(curve: _animationCurve)),
       ),
       child: child,
     );
   }
+  
+  /// Оновлює індекси для анімації
+  void _updateIndices(int newIndex) {
+    _previousIndex = newIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (state != newIndex) emit(newIndex);
+    });
+  }
 
   /// Повертає індекс за назвою екрану з валідацією
-  int _getIndexByScreenName(String screenName) => _pathToIndex[screenName] ?? _defaultTabIndex;
+  int _getIndexByScreenName(String screenName) => _pathToTab[screenName]?.index ?? _defaultTabIndex;
 
   /// Визначає напрямок анімації на основі порівняння індексів
   Offset _getSlideDirection(int fromIndex, int toIndex) {
@@ -97,9 +104,7 @@ class NavigationCubit extends HydratedCubit<int> {
   @override
   int? fromJson(Map<String, dynamic> json) {
     final index = json['selectedIndex'] as int?;
-    final validIndex = (index != null && isValidIndex(index)) ? index : _defaultTabIndex;
-    _previousIndex = validIndex;
-    return validIndex;
+    return _previousIndex = (index != null && isValidIndex(index)) ? index : _defaultTabIndex;
   }
 
   @override
@@ -107,24 +112,20 @@ class NavigationCubit extends HydratedCubit<int> {
 }
 
 /// Створює стандартну сторінку з анімацією переходу
-/// Функція-помічник для створення роутів з уніфікованою анімацією
 CustomTransitionPage buildPageWithTransition({
   required LocalKey key,
   required Widget child,
   required String screenName,
-}) {
-  return CustomTransitionPage(
-    key: key,
-    child: child,
-    transitionsBuilder: (context, animation, secondaryAnimation, childWidget) {
-      final navigationCubit = context.read<NavigationCubit>();
-      return navigationCubit.buildBookPageTransition(
-        context,
-        animation,
-        secondaryAnimation,
-        childWidget,
-        screenName,
-      );
-    },
-  );
-}
+}) =>
+    CustomTransitionPage(
+      key: key,
+      child: child,
+      transitionsBuilder: (context, animation, secondaryAnimation, childWidget) =>
+          context.read<NavigationCubit>().buildBookPageTransition(
+            context,
+            animation,
+            secondaryAnimation,
+            childWidget,
+            screenName,
+          ),
+    );

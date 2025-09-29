@@ -5,4 +5,7 @@ abstract class ScreenNames {
   static const String list = '/list';
   static const String search = '/search';
   static const String profile = '/profile';
+  
+  // List-specific settings screen
+  static const String listSettings = 'list-settings';
 }
