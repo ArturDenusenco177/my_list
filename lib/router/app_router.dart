@@ -10,14 +10,15 @@ import 'navigation_cubit.dart';
 import 'page_names.dart';
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: ScreenNames.list,
+  initialLocation: '/list',
   routes: [
     /// Основні екрани з нижнім навігаційним баром
     ShellRoute(
       builder: (context, state, child) => MainScaffold(child: child),
       routes: [
         GoRoute(
-          path: ScreenNames.community,
+          path: '/community',
+          name: ScreenNames.community,
           pageBuilder: (context, state) => buildPageWithTransition(
             key: state.pageKey,
             child: const CommunityScreen(),
@@ -25,7 +26,8 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
         GoRoute(
-          path: ScreenNames.events,
+          path: '/events',
+          name: ScreenNames.events,
           pageBuilder: (context, state) => buildPageWithTransition(
             key: state.pageKey,
             child: const EventsScreen(),
@@ -33,7 +35,8 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
         GoRoute(
-          path: ScreenNames.list,
+          path: '/list',
+          name: ScreenNames.list,
           pageBuilder: (context, state) => buildPageWithTransition(
             key: state.pageKey,
             child: const ListScreen(),
@@ -41,13 +44,15 @@ final GoRouter appRouter = GoRouter(
           ),
           routes: [
             GoRoute(
-              path: ScreenNames.listSettings,
+              path: 'settings',
+              name: ScreenNames.listSettings,
               builder: (context, state) => const ListSettingsScreen(),
             ),
           ],
         ),
         GoRoute(
-          path: ScreenNames.search,
+          path: '/search',
+          name: ScreenNames.search,
           pageBuilder: (context, state) => buildPageWithTransition(
             key: state.pageKey,
             child: const SearchScreen(),
@@ -55,7 +60,8 @@ final GoRouter appRouter = GoRouter(
           ),
         ),
         GoRoute(
-          path: ScreenNames.profile,
+          path: '/profile',
+          name: ScreenNames.profile,
           pageBuilder: (context, state) => buildPageWithTransition(
             key: state.pageKey,
             child: const ProfileScreen(),

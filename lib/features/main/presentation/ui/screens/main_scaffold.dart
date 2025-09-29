@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:my_list/router/navigation_cubit.dart';
 import 'package:my_list/router/page_names.dart';
 
-
 class MainScaffold extends StatelessWidget {
   final Widget child;
 
@@ -21,23 +20,23 @@ class MainScaffold extends StatelessWidget {
             currentIndex: selectedIndex,
             onTap: (index) {
               context.read<NavigationCubit>().updateIndex(index);
-              
+
               // Навігація до відповідного екрану
               switch (index) {
                 case 0:
-                  context.go(ScreenNames.community);
+                  context.goNamed(ScreenNames.community);
                   break;
                 case 1:
-                  context.go(ScreenNames.events);
+                  context.goNamed(ScreenNames.events);
                   break;
                 case 2:
-                  context.go(ScreenNames.list);
+                  context.goNamed(ScreenNames.list);
                   break;
                 case 3:
-                  context.go(ScreenNames.search);
+                  context.goNamed(ScreenNames.search);
                   break;
                 case 4:
-                  context.go(ScreenNames.profile);
+                  context.goNamed(ScreenNames.profile);
                   break;
               }
             },
@@ -46,14 +45,8 @@ class MainScaffold extends StatelessWidget {
                 icon: Icon(Icons.people),
                 label: 'Community',
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.event),
-                label: 'Events',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.list),
-                label: 'List',
-              ),
+              BottomNavigationBarItem(icon: Icon(Icons.event), label: 'Events'),
+              BottomNavigationBarItem(icon: Icon(Icons.list), label: 'List'),
               BottomNavigationBarItem(
                 icon: Icon(Icons.search),
                 label: 'Search',

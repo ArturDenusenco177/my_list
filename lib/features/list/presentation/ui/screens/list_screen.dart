@@ -13,16 +13,13 @@ class ListScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: () => context.push('${ScreenNames.list}/${ScreenNames.listSettings}'),
+            onPressed: () => context.pushNamed(ScreenNames.listSettings),
             tooltip: 'Налаштування списку',
           ),
         ],
       ),
       body: const Center(
-        child: Text(
-          'This is the List Screen',
-          style: TextStyle(fontSize: 24),
-        ),
+        child: Text('This is the List Screen', style: TextStyle(fontSize: 24)),
       ),
     );
   }

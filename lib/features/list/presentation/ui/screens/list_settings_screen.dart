@@ -12,7 +12,7 @@ class ListSettingsScreen extends StatelessWidget {
         title: const Text('Налаштування списку'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(ScreenNames.list),
+          onPressed: () => context.goNamed(ScreenNames.list),
           tooltip: 'Назад до списку',
         ),
       ),
@@ -23,10 +23,7 @@ class ListSettingsScreen extends StatelessWidget {
           children: [
             Text(
               'Налаштування екрану List',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 16),
             Card(
@@ -61,10 +58,7 @@ class ListSettingsScreen extends StatelessWidget {
                 leading: Icon(Icons.notifications),
                 title: Text('Сповіщення'),
                 subtitle: Text('Увімкнено'),
-                trailing: Switch(
-                  value: true,
-                  onChanged: null,
-                ),
+                trailing: Switch(value: true, onChanged: null),
               ),
             ),
           ],
