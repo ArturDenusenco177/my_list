@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'page_names.dart';
 
@@ -30,9 +32,15 @@ class NavigationCubit extends HydratedCubit<int> {
     ScreenNames.profile: 4, // NavigationTab.profile.index
   };
 
-  /// Оновлює поточний індекс навігації
+  /// Константи для анімацій переходів
+  static const Offset _slideFromRight = Offset(1.0, 0.0);
+  static const Offset _slideFromLeft = Offset(-1.0, 0.0);
+  static const Curve _animationCurve = Curves.easeInOut;
+
+  /// Оновлює поточний індекс навігації з синхронізацією
   void updateIndex(int index) {
-    if (index >= 0 && index < NavigationTab.values.length) {
+    if (isValidIndex(index) && state != index) {
+      _previousIndex = state; // Зберігаємо попередній стан
       emit(index);
     }
   }
@@ -41,21 +49,33 @@ class NavigationCubit extends HydratedCubit<int> {
   void updateByScreenName(String screenName) {
     final index = _pathToIndex[screenName];
     if (index != null) {
-      emit(index);
+      updateIndex(index); // Використовуємо синхронізований метод
     }
   }
 
-  /// Повертає поточний таб як enum
+  /// Повертає поточний таб як enum з безпечним доступом
   NavigationTab get currentTab {
-    return NavigationTab.values[state.clamp(
-      0,
-      NavigationTab.values.length - 1,
-    )];
+    return NavigationTab.values[state.clamp(0, NavigationTab.values.length - 1)];
   }
 
-  /// Перевіряє чи є заданий індекс валідним
+  /// Повертає попередній таб як enum з безпечним доступом
+  NavigationTab get previousTab {
+    return NavigationTab.values[_previousIndex.clamp(0, NavigationTab.values.length - 1)];
+  }
+
+  /// Перевіряє чи є заданий індекс валідним для навігації
   bool isValidIndex(int index) {
     return index >= 0 && index < NavigationTab.values.length;
+  }
+
+  /// Повертає індекс за enum значенням
+  int getIndexByTab(NavigationTab tab) {
+    return tab.index;
+  }
+
+  /// Перевіряє чи можна навігувати до заданого екрану
+  bool canNavigateToScreen(String screenName) {
+    return _pathToIndex.containsKey(screenName);
   }
 
   /// Створює анімацію переходу "як у книжці"
@@ -66,12 +86,12 @@ class NavigationCubit extends HydratedCubit<int> {
     Widget child,
     String currentScreenName,
   ) {
-    final newIndex = _pathToIndex[currentScreenName] ?? _defaultTabIndex;
+    final newIndex = _getIndexByScreenName(currentScreenName);
     final currentIndex = _previousIndex;
 
-    // Оновлюємо попередній індекс для наступного переходу
+    // Оновлюємо _previousIndex ПЕРЕД створенням анімації
     _previousIndex = newIndex;
-    
+
     // Також оновлюємо стан cubit
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (state != newIndex) {
@@ -79,30 +99,70 @@ class NavigationCubit extends HydratedCubit<int> {
       }
     });
 
-    // Визначаємо напрямок анімації
-    final slideOffset = newIndex > currentIndex
-        ? const Offset(1.0, 0.0) // Рух вправо -> анімація з права
-        : const Offset(-1.0, 0.0); // Рух вліво -> анімація з ліва
-
     return SlideTransition(
       position: animation.drive(
         Tween(
-          begin: slideOffset,
+          begin: _getSlideDirection(currentIndex, newIndex),
           end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeInOut)),
+        ).chain(CurveTween(curve: _animationCurve)),
       ),
       child: child,
     );
   }
 
+  /// Повертає індекс за назвою екрану з валідацією
+  int _getIndexByScreenName(String screenName) {
+    return _pathToIndex[screenName] ?? _defaultTabIndex;
+  }
+
+  /// Визначає напрямок анімації на основі порівняння індексів
+  Offset _getSlideDirection(int fromIndex, int toIndex) {
+    // Debug: показуємо напрямок переходу
+    if (toIndex > fromIndex) {
+      // Рух вправо: Community->Events, Events->List, List->Search, Search->Profile
+      return _slideFromRight; // Новий екран в'їжджає з права
+    } else if (toIndex < fromIndex) {
+      // Рух вліво: Profile->Search, Search->List, List->Events, Events->Community  
+      return _slideFromLeft; // Новий екран в'їжджає з ліва
+    } else {
+      // Той же екран або невідомий перехід
+      return _slideFromRight; // За замовчуванням
+    }
+  }
+
   @override
   int? fromJson(Map<String, dynamic> json) {
     final index = json['selectedIndex'] as int?;
-    return (index != null && isValidIndex(index)) ? index : _defaultTabIndex;
+    final validIndex = (index != null && isValidIndex(index)) ? index : _defaultTabIndex;
+    _previousIndex = validIndex; // Ініціалізуємо попередній індекс
+    return validIndex;
   }
 
   @override
   Map<String, dynamic>? toJson(int state) {
     return {'selectedIndex': state};
   }
+}
+
+/// Створює стандартну сторінку з анімацією переходу
+/// Функція-помічник для створення роутів з уніфікованою анімацією
+CustomTransitionPage buildPageWithTransition({
+  required LocalKey key,
+  required Widget child,
+  required String screenName,
+}) {
+  return CustomTransitionPage(
+    key: key,
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, childWidget) {
+      final navigationCubit = context.read<NavigationCubit>();
+      return navigationCubit.buildBookPageTransition(
+        context,
+        animation,
+        secondaryAnimation,
+        childWidget,
+        screenName,
+      );
+    },
+  );
 }
