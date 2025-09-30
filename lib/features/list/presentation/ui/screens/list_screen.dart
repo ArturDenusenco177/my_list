@@ -1,110 +1,169 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_list/router/page_names.dart';
 import '../widgets/category_card.dart';
+import '../widgets/horizontal_items_list.dart';
+import '../widgets/progress_card.dart';
+import '../widgets/progress_item_widget.dart';
+import '../widgets/filter_scroll_view.dart';
+import '../../cubit/filter_cubit.dart';
+import '../../cubit/filter_state.dart';
 
 class ListScreen extends StatelessWidget {
   const ListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('My List'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => context.pushNamed(ScreenNames.listSettings),
-            tooltip: 'Налаштування списку',
+    return BlocProvider(
+      create: (context) => FilterCubit()..initializeFilters(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('My List'),
+          backgroundColor: Colors.lime,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.settings),
+              onPressed: () => context.pushNamed(ScreenNames.listSettings),
+              tooltip: 'Налаштування списку',
+            ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(height: 1, color: Colors.grey[300]),
           ),
-        ],
-      ),
-      body: ListView(
-        children: [
-          const SizedBox(height: 16),
+        ),
+        body: ListView(
+          children: [
+            //const SizedBox(height: 16),
 
-          // В процесі
-          CategoryCard(
-            categoryName: 'In Progress',
-            items: _getInProgressItems(),
-            onViewAll: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Viewing all In Progress items')),
-              );
-            },
-            onItemTap: (item) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tapped on: ${item.title}')),
-              );
-            },
-          ),
+            // Горизонтальний скрол з фільтрами
+            BlocConsumer<FilterCubit, FilterState>(
+              listener: (context, state) {
+                if (state is FilterError) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(state.message),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+              builder: (context, state) {
+                if (state is FilterLoaded) {
+                  return FilterScrollView(
+                    selectedFilter: state.selectedFilter,
+                    filterOptions: state.filterOptions,
+                    onFilterChanged: (filter) {
+                      context.read<FilterCubit>().selectFilter(filter);
+                    },
+                    onFilterAdded: (newFilter) {
+                      context.read<FilterCubit>().addFilter(newFilter);
+                    },
+                  );
+                }
+                return const SizedBox(height: 50);
+              },
+            ),
 
-          // В планах
-          CategoryCard(
-            categoryName: 'Planned',
-            items: _getPlannedItems(),
-            onViewAll: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Viewing all Planned items')),
-              );
-            },
-            onItemTap: (item) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tapped on: ${item.title}')),
-              );
-            },
-          ),
+            // Сіра лінія після фільтрів
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+              color: Colors.grey[300],
+            ),
 
-          // Відкладено
-          CategoryCard(
-            categoryName: 'Postponed',
-            items: _getPostponedItems(),
-            onViewAll: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Viewing all Postponed items')),
-              );
-            },
-            onItemTap: (item) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tapped on: ${item.title}')),
-              );
-            },
-          ),
+            const SizedBox(height: 8),
 
-          // Завершено
-          CategoryCard(
-            categoryName: 'Completed',
-            items: _getCompletedItems(),
-            onViewAll: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Viewing all Completed items')),
-              );
-            },
-            onItemTap: (item) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tapped on: ${item.title}')),
-              );
-            },
-          ),
+            // Прогрес перегляду
+            ProgressCard(
+              categoryName: 'In Progress',
+              progressItems: _getProgressItems(),
+              onViewAll: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Viewing all Progress items')),
+                );
+              },
+              onItemTap: (item) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Tapped on: ${item.title}')),
+                );
+              },
+              onProgressChanged: (item, newEpisode) {
+                // Тут можна додати логіку збереження прогресу
+                print('${item.title}: episode updated to $newEpisode');
+              },
+            ),
 
-          // Улюблені
-          CategoryCard(
-            categoryName: 'Favorites',
-            items: _getFavoriteItems(),
-            onViewAll: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Viewing all Favorite items')),
-              );
-            },
-            onItemTap: (item) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Tapped on: ${item.title}')),
-              );
-            },
-          ),
+            // Улюблені
+            CategoryCard(
+              categoryName: 'Want to watched',
+              items: _getFavoriteItems(),
+              onViewAll: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Viewing all Favorite items')),
+                );
+              },
+              onItemTap: (item) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Tapped on: ${item.title}')),
+                );
+              },
+            ),
 
-          const SizedBox(height: 16),
-        ],
+            // В процесі
+            CategoryCard(
+              categoryName: 'Favorites',
+              items: _getInProgressItems(),
+              onViewAll: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Viewing all In Progress items'),
+                  ),
+                );
+              },
+              onItemTap: (item) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Tapped on: ${item.title}')),
+                );
+              },
+            ),
+
+            // В планах
+            CategoryCard(
+              categoryName: 'Watched',
+              items: _getPlannedItems(),
+              onViewAll: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Viewing all Planned items')),
+                );
+              },
+              onItemTap: (item) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Tapped on: ${item.title}')),
+                );
+              },
+            ),
+
+            // Відкладено
+            CategoryCard(
+              categoryName: 'Dropped',
+              items: _getPostponedItems(),
+              onViewAll: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Viewing all Postponed items')),
+                );
+              },
+              onItemTap: (item) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Tapped on: ${item.title}')),
+                );
+              },
+            ),
+
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }
@@ -184,37 +243,6 @@ class ListScreen extends StatelessWidget {
     ];
   }
 
-  List<ListItem> _getCompletedItems() {
-    return [
-      const ListItem(
-        title: 'Graduate University',
-        color: Colors.green,
-        icon: Icons.school,
-      ),
-      const ListItem(
-        title: 'Get Driver License',
-        color: Colors.teal,
-        icon: Icons.directions_car,
-      ),
-      const ListItem(title: 'First Job', color: Colors.lime, icon: Icons.work),
-      const ListItem(
-        title: 'Learn Dart Basics',
-        color: Colors.lightGreen,
-        icon: Icons.check_circle,
-      ),
-      const ListItem(
-        title: 'Complete Marathon',
-        color: Colors.greenAccent,
-        icon: Icons.sports,
-      ),
-      const ListItem(
-        title: 'Build Portfolio',
-        color: Colors.green,
-        icon: Icons.web,
-      ),
-    ];
-  }
-
   List<ListItem> _getFavoriteItems() {
     return [
       const ListItem(
@@ -241,6 +269,25 @@ class ListScreen extends StatelessWidget {
         title: 'Music Production',
         color: Colors.orange,
         icon: Icons.audiotrack,
+      ),
+    ];
+  }
+
+  List<ProgressItem> _getProgressItems() {
+    return [
+      const ProgressItem(
+        title: 'Атака на Титанів',
+        currentEpisode: 15,
+        totalEpisodes: 25,
+        color: Colors.deepOrange,
+        icon: Icons.movie,
+      ),
+      const ProgressItem(
+        title: 'Наруто: Шіппуден',
+        currentEpisode: 342,
+        totalEpisodes: 500,
+        color: Colors.orange,
+        icon: Icons.movie,
       ),
     ];
   }
